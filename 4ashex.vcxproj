@@ -90,6 +90,7 @@
     <ClInclude Include="libs\lz4\lz4.h" />
     <ClInclude Include="libs\lz4\lz4hc.h" />
     <ClInclude Include="src\quicklz.h" />
+    <ClInclude Include="src\names.h" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="libs\FX11\Effects11_2017_Win10.vcxproj">

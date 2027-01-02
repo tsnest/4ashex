@@ -1,0 +1,7 @@
+# one shader name per line
+sky
+occq
+water
+combine
+wmark
+font

@@ -30,5 +30,6 @@
       <Filter>libs\lz4</Filter>
     </ClInclude>
     <ClInclude Include="src\quicklz.h" />
+    <ClInclude Include="src\names.h" />
   </ItemGroup>
 </Project>

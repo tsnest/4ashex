@@ -11,6 +11,7 @@ namespace fs = std::filesystem;
 
 #include <lz4.h>
 #include "quicklz.h"
+#include "names.h"
 
 #include "d3dx11effect.h"
 #include "d3dcompiler.h"
@@ -66,13 +67,19 @@ static std::string PrintHex(const T& value) {
 
 int wmain(int argc, wchar_t* argv[], wchar_t* envp[]) {
     if (argc < 2) {
-        std::cout << "Usage: 4ashex path_to_shaders_archive [output_folder]" << std::endl << std::endl;
+        std::cout << "Usage: 4ashex path_to_shaders_archive [output_folder] [names_file]" << std::endl << std::endl;
         return -1;
     }
 
     fs::path executablePath = argv[0];
     fs::path inputFilePath = argv[1];
     fs::path outFolder = (argc >= 3) ? argv[2] : executablePath.parent_path();
+
+    // names.txt next to the executable, unless another file is given
+    const fs::path namesPath = (argc >= 4) ? fs::path(argv[3]) : executablePath.parent_path() / "names.txt";
+    const NameTable names = LoadNames(namesPath);
+    std::cout << "Loaded " << names.size() << " names from " << namesPath << std::endl << std::endl;
+    size_t numBlobs = 0, numNamed = 0;
 
     std::ifstream file(inputFilePath, std::ifstream::binary);
     if (file.good()) {
@@ -97,6 +104,14 @@ int wmain(int argc, wchar_t* argv[], wchar_t* envp[]) {
             const uint32_t sizeCompressed = chunk.size - sizeof(uint32_t[2]);
 
             std::string shaderName = PrintHex(crc);
+            std::string fxFileName = std::string("shader_") + shaderName + ".hlsl";
+            ++numBlobs;
+            const auto found = names.find(crc);
+            if (found != names.end()) {
+                shaderName += " " + found->second;
+                fxFileName = SafeFileName(found->second) + ".hlsl";
+                ++numNamed;
+            }
 
             std::cout << "Shader blob [" << shaderName << "], compressed = " << sizeCompressed << ", uncompressed = " << sizeUncompressed << std::endl;
 
@@ -131,7 +146,6 @@ int wmain(int argc, wchar_t* argv[], wchar_t* envp[]) {
                 ID3DX11Effect* effect = nullptr;
                 hr = D3DX11CreateEffectFromMemory(bufferUncompressed.data(), bufferUncompressed.size(), 0, device, &effect);
                 if (SUCCEEDED(hr)) {
-                    std::string fxFileName = std::string("shader_") + shaderName + ".hlsl";
                     fs::path fxPath = outFolder / fxFileName;
 
                     std::cout << "  Writing disassembly to " << fxFileName << " ..." << std::endl;
@@ -150,6 +164,8 @@ int wmain(int argc, wchar_t* argv[], wchar_t* envp[]) {
 
             std::cout << std::endl;
         }
+
+        std::cout << "Names found for " << numNamed << " of " << numBlobs << " blobs" << std::endl;
 
         file.close();
 
